@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Talking Cartoon Calculator – by Pardeep Kaur</title>
+<meta name="description" content="A calculator where cartoon friends speak your answers. Built with HTML, CSS and JavaScript by Pardeep Kaur.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:Segoe UI,Arial,sans-serif;background:var(--bg,#fff3e0);min-height:100vh;display:flex;justify-content:center;padding:14px;transition:background .3s}
+.app{max-width:420px;width:100%}
+h1{text-align:center;font-size:1.35rem;color:#37474f;margin-bottom:10px}
+.chars{display:flex;gap:8px;justify-content:center;margin-bottom:10px}
+.chars button{background:#fff;border:3px solid transparent;border-radius:16px;padding:4px;width:76px;cursor:pointer;box-shadow:0 3px 8px rgba(0,0,0,.12)}
+.chars button.on{border-color:var(--c,#6d4c41);transform:translateY(-3px)}
+.chars button span{display:block;font-size:.72rem;font-weight:700;color:#37474f;margin-top:2px}
+.chars svg{width:100%;height:56px}
+.stage{background:#fff;border-radius:22px;padding:10px 14px;display:flex;align-items:center;gap:12px;box-shadow:0 4px 14px rgba(0,0,0,.12);margin-bottom:10px}
+.stage svg{width:110px;height:110px;flex:none}
+.bubble{position:relative;background:var(--c2,#efebe9);border-radius:16px;padding:10px 12px;font-weight:600;color:#37474f;line-height:1.35;flex:1;min-height:60px;display:flex;align-items:center}
+.bubble:before{content:"";position:absolute;left:-10px;top:50%;margin-top:-8px;border:8px solid transparent;border-right-color:var(--c2,#efebe9);border-left:0}
+.calc{background:#263238;border-radius:22px;padding:14px;box-shadow:0 8px 22px rgba(0,0,0,.3)}
+.screen{background:#cfd8dc;border-radius:14px;padding:10px 14px;text-align:right;margin-bottom:12px;min-height:84px;display:flex;flex-direction:column;justify-content:center}
+.exp{font-size:1rem;color:#546e7a;min-height:22px;word-break:break-all}
+.res{font-size:2.2rem;font-weight:700;color:#102027;word-break:break-all}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.keys button{font:inherit;font-size:1.4rem;font-weight:700;border:0;border-radius:14px;padding:16px 0;cursor:pointer;background:#455a64;color:#fff;box-shadow:0 3px 0 #1c2a30}
+.keys button:active{transform:translateY(3px);box-shadow:none}
+.keys .op{background:var(--c,#6d4c41)}
+.keys .fn{background:#78909c}
+.keys .eq{background:#43a047;grid-row:span 2}
+.keys .zero{grid-column:span 2}
+.opts{display:flex;justify-content:space-between;align-items:center;margin-top:12px;color:#eceff1;font-size:.9rem}
+.opts label{display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:600}
+.foot{text-align:center;margin-top:12px;color:#607d8b;font-size:.82rem}
+.foot a{color:#37474f;font-weight:700}
+.mouth{transform-box:fill-box;transform-origin:center}
+.talk .mouth{animation:m .22s infinite alternate}
+@keyframes m{from{transform:scaleY(.4)}to{transform:scaleY(1.5)}}
+.talk .bodyg{animation:b .5s infinite alternate}
+@keyframes b{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>🗣️ Talking Cartoon Calculator</h1>
+  <div class="chars" id="chars"></div>
+  <div class="stage" id="stage"><div id="face"></div><div class="bubble" id="bubble">Hi! Pick a friend and press the keys.</div></div>
+  <div class="calc">
+    <div class="screen"><div class="exp" id="exp"></div><div class="res" id="res">0</div></div>
+    <div class="keys" id="keys"></div>
+    <div class="opts">
+      <label><input type="checkbox" id="sound" checked> Voice on</label>
+      <label><input type="checkbox" id="keysTalk" checked> Speak keys</label>
+    </div>
+  </div>
+  <div class="foot">Built by <b>Pardeep Kaur</b> · BCA Student · <a href="https://pardeep-kaur-dev.github.io/Portfolio/">My Portfolio</a></div>
+</div>
+
+<script>
+/* ---------- Original cartoon characters (SVG) ---------- */
+const eyes=(c="#222")=>`<circle cx="42" cy="55" r="7" fill="#fff"/><circle cx="78" cy="55" r="7" fill="#fff"/><circle cx="43" cy="56" r="3.5" fill="${c}"/><circle cx="79" cy="56" r="3.5" fill="${c}"/>`;
+const mouth=`<ellipse class="mouth" cx="60" cy="80" rx="9" ry="5" fill="#5d1a1a"/>`;
+const CH=[
+ {id:"bear",name:"Bunty",c:"#6d4c41",c2:"#efebe9",bg:"#fff3e0",pitch:.6,rate:.9,
+  intro:"Hello! I am Bunty Bear. Let's count!",win:["Easy peasy!","Ta-da!","Yummy answer!"],
+  svg:`<g class="bodyg"><circle cx="22" cy="28" r="14" fill="#6d4c41"/><circle cx="98" cy="28" r="14" fill="#6d4c41"/><circle cx="22" cy="28" r="7" fill="#d7a98c"/><circle cx="98" cy="28" r="7" fill="#d7a98c"/><circle cx="60" cy="62" r="44" fill="#8d6e63"/><ellipse cx="60" cy="78" rx="22" ry="17" fill="#d7a98c"/>${eyes()}<ellipse cx="60" cy="70" rx="6" ry="4" fill="#3e2723"/>${mouth}</g>`},
+ {id:"cat",name:"Pinky",c:"#d81b60",c2:"#fce4ec",bg:"#fce4ec",pitch:1.9,rate:1.1,
+  intro:"Meow! I am Pinky Cat. Give me some numbers!",win:["Purr-fect!","Meow-velous!","Too easy!"],
+  svg:`<g class="bodyg"><polygon points="18,45 24,8 52,28" fill="#f48fb1"/><polygon points="102,45 96,8 68,28" fill="#f48fb1"/><polygon points="26,36 28,18 42,28" fill="#fff"/><polygon points="94,36 92,18 78,28" fill="#fff"/><circle cx="60" cy="64" r="43" fill="#f8bbd0"/>${eyes("#ad1457")}<polygon points="55,68 65,68 60,74" fill="#d81b60"/><path d="M12 68 L38 72 M12 80 L38 77 M108 68 L82 72 M108 80 L82 77" stroke="#880e4f" stroke-width="2" stroke-linecap="round"/><ellipse class="mouth" cx="60" cy="83" rx="7" ry="4" fill="#5d1a1a"/></g>`},
+ {id:"robo",name:"Bolt",c:"#1e88e5",c2:"#e3f2fd",bg:"#e3f2fd",pitch:.1,rate:.8,
+  intro:"Beep boop. I am Bolt the Robot. Ready to calculate.",win:["Computing complete!","Beep boop, done!","Processing successful!"],
+  svg:`<g class="bodyg"><line x1="60" y1="6" x2="60" y2="22" stroke="#455a64" stroke-width="4"/><circle cx="60" cy="8" r="6" fill="#ef5350"/><rect x="16" y="22" width="88" height="80" rx="16" fill="#90a4ae"/><rect x="26" y="34" width="68" height="34" rx="10" fill="#263238"/><circle cx="44" cy="51" r="9" fill="#4fc3f7"/><circle cx="76" cy="51" r="9" fill="#4fc3f7"/><circle cx="44" cy="51" r="3.5" fill="#fff"/><circle cx="76" cy="51" r="3.5" fill="#fff"/><rect class="mouth" x="40" y="78" width="40" height="10" rx="3" fill="#263238"/><rect x="6" y="52" width="10" height="20" rx="4" fill="#607d8b"/><rect x="104" y="52" width="10" height="20" rx="4" fill="#607d8b"/></g>`},
+ {id:"owl",name:"Ollie",c:"#7b1fa2",c2:"#f3e5f5",bg:"#f3e5f5",pitch:1.0,rate:.85,
+  intro:"Hoot hoot! I am Ollie the Wise Owl. Ask me anything!",win:["Wise choice!","Hoot-standing!","Smart as an owl!"],
+  svg:`<g class="bodyg"><polygon points="20,40 22,10 48,26" fill="#6a1b9a"/><polygon points="100,40 98,10 72,26" fill="#6a1b9a"/><ellipse cx="60" cy="64" rx="44" ry="46" fill="#9c27b0"/><circle cx="40" cy="54" r="17" fill="#fff"/><circle cx="80" cy="54" r="17" fill="#fff"/><circle cx="41" cy="55" r="8" fill="#ff9800"/><circle cx="79" cy="55" r="8" fill="#ff9800"/><circle cx="41" cy="55" r="4" fill="#222"/><circle cx="79" cy="55" r="4" fill="#222"/><polygon points="52,70 68,70 60,84" fill="#ffb300"/><ellipse class="mouth" cx="60" cy="92" rx="6" ry="3" fill="#5d1a1a"/></g>`}
+];
+const svgOf=(ch,size)=>`<svg viewBox="0 0 120 110" xmlns="http://www.w3.org/2000/svg">${ch.svg}</svg>`;
+const $=id=>document.getElementById(id);
+let cur=CH[0];
+
+function renderChars(){
+  $("chars").innerHTML="";
+  CH.forEach(ch=>{
+    const b=document.createElement("button");b.innerHTML=svgOf(ch)+`<span>${ch.name}</span>`;
+    b.className=ch===cur?"on":"";b.style.setProperty("--c",ch.c);
+    b.onclick=()=>{cur=ch;apply();say(ch.intro,true)};
+    $("chars").appendChild(b);
+  });
+}
+function apply(){
+  document.body.style.setProperty("--bg",cur.bg);
+  document.documentElement.style.setProperty("--c",cur.c);
+  document.documentElement.style.setProperty("--c2",cur.c2);
+  $("face").innerHTML=svgOf(cur);
+  renderChars();
+}
+
+/* ---------- Voice ---------- */
+function say(text,force){
+  $("bubble").textContent=text;
+  if(!("speechSynthesis" in window)||!$("sound").checked)return;
+  if(!force&&false)return;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  u.pitch=cur.pitch;u.rate=cur.rate;u.lang="en-US";
+  u.onstart=()=>$("stage").classList.add("talk");
+  u.onend=u.onerror=()=>$("stage").classList.remove("talk");
+  speechSynthesis.speak(u);
+}
+const WORD={"+":"plus","-":"minus","*":"times","/":"divided by","%":"percent",".":"point"};
+
+/* ---------- Calculator ---------- */
+let expr="",justDone=false;
+const ops="+-*/";
+function show(){ $("exp").textContent=expr.replace(/\*/g,"×").replace(/\//g,"÷"); }
+function press(k){
+  if(justDone&&/[0-9.]/.test(k)){expr="";}
+  justDone=false;
+  const last=expr.slice(-1);
+  if(ops.includes(k)){
+    if(!expr)return; if(ops.includes(last))expr=expr.slice(0,-1);
+  }
+  if(k==="."){const part=expr.split(/[+\-*/]/).pop();if(part.includes("."))return;}
+  expr+=k;show();
+  const live=safeEval(expr.replace(/[+\-*/]$/,""));
+  $("res").textContent=live===null?"…":fmt(live);
+  if($("keysTalk").checked)say(WORD[k]||k);
+}
+function fmt(n){return Number.isFinite(n)?String(parseFloat(n.toPrecision(12))):"Error"}
+function safeEval(s){
+  if(!s||!/^[0-9+\-*/.() ]+$/.test(s))return null;
+  try{const v=Function('"use strict";return ('+s+')')();return typeof v==="number"?v:null}catch(e){return null}
+}
+function equals(){
+  if(!expr)return;
+  const clean=expr.replace(/[+\-*/]$/,"");
+  const v=safeEval(clean);
+  if(v===null||!Number.isFinite(v)){
+    say(/\/0(?!\d|\.)/.test(clean)?"Oops! I cannot divide by zero.":"Hmm, that does not look right.");
+    $("res").textContent="Error";return;
+  }
+  const r=fmt(v);
+  $("exp").textContent=clean.replace(/\*/g,"×").replace(/\//g,"÷")+" =";
+  $("res").textContent=r;
+  const spoken=clean.replace(/[+\-*/.]/g,m=>" "+WORD[m]+" ");
+  const praise=cur.win[Math.floor(Math.random()*cur.win.length)];
+  say(spoken+" equals "+r+". "+praise);
+  expr=r;justDone=true;
+}
+function clearAll(){expr="";justDone=false;$("exp").textContent="";$("res").textContent="0";say("Cleared!")}
+function back(){expr=expr.slice(0,-1);show();$("res").textContent=expr?(fmt(safeEval(expr.replace(/[+\-*/]$/,"")))||"0"):"0"}
+function percent(){const v=safeEval(expr);if(v===null)return;expr=fmt(v/100);show();$("res").textContent=expr;say("percent")}
+
+const KEYS=[["C","fn",clearAll],["⌫","fn",back],["%","fn",percent],["÷","op",()=>press("/")],
+["7"],["8"],["9"],["×","op",()=>press("*")],
+["4"],["5"],["6"],["−","op",()=>press("-")],
+["1"],["2"],["3"],["+","op",()=>press("+")],
+["0","zero"],["."],["=","eq",equals]];
+KEYS.forEach(([t,cls,fn])=>{
+  const b=document.createElement("button");b.textContent=t;if(cls)b.className=cls;
+  b.onclick=fn||(()=>press(t));$("keys").appendChild(b);
+});
+document.addEventListener("keydown",e=>{
+  if(/^[0-9.+\-*/]$/.test(e.key))press(e.key);
+  else if(e.key==="Enter"||e.key==="=")equals();
+  else if(e.key==="Backspace")back();
+  else if(e.key==="Escape")clearAll();
+});
+apply();
+if("speechSynthesis" in window)speechSynthesis.getVoices();
+else $("bubble").textContent="Your browser cannot speak, but the calculator still works!";
+</script>
+</body>
+</html>
